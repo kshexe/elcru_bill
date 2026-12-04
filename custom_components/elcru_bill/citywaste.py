@@ -153,8 +153,12 @@ async def _fetch_current_month_live(
     last_dttime: str | None = None
     # 이번 달 배출 건이 아예 없으면(월초) total_count도 0으로 내려오니, 최근배출량도
     # None("알 수 없음")이 아니라 0으로 맞춘다 - 조회 자체는 성공했고(live_ok=True)
-    # 그 결과가 "0건/0kg"이라는 뜻이라, 조회 실패와 구분되는 진짜 0이다.
-    last_discharge_kg: float = 0
+    # 그 결과가 "0건/0kg"이라는 뜻이라, 조회 실패와 구분되는 진짜 0이다. 0.0(float)으로
+    # 써야 한다 - sensor.py가 native_value를 그대로 띄우기만 해서(suggested_display_
+    # precision 없음), int 0을 넣으면 "0"으로, float 0.0을 넣으면 "0.0"으로 그대로
+    # 찍힌다. discharge_kg(총 배출량)는 total_kg이 처음부터 float(0.0)이라 round()
+    # 결과도 항상 float인데, 여긴 안 맞춰주면 둘이 서로 다른 정밀도로 보인다.
+    last_discharge_kg: float = 0.0
     page = 1
     total_pages = 1
     try:
@@ -175,7 +179,9 @@ async def _fetch_current_month_live(
                 dttime = item.get("dttime")
                 if dttime and (last_dttime is None or dttime > last_dttime):
                     last_dttime = dttime
-                    last_discharge_kg = qty
+                    # round(float(...), 2): API가 qtyvalue를 정수로 줄 때도(예: 2)
+                    # discharge_kg와 같은 float/정밀도로 맞춘다.
+                    last_discharge_kg = round(float(qty), 2)
             page += 1
     except (aiohttp.ClientError, ValueError):
         return None
