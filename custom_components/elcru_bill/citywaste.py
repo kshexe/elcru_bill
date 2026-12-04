@@ -151,7 +151,10 @@ async def _fetch_current_month_live(
     total_kg = 0.0
     total_count = 0
     last_dttime: str | None = None
-    last_discharge_kg: float | None = None
+    # 이번 달 배출 건이 아예 없으면(월초) total_count도 0으로 내려오니, 최근배출량도
+    # None("알 수 없음")이 아니라 0으로 맞춘다 - 조회 자체는 성공했고(live_ok=True)
+    # 그 결과가 "0건/0kg"이라는 뜻이라, 조회 실패와 구분되는 진짜 0이다.
+    last_discharge_kg: float = 0
     page = 1
     total_pages = 1
     try:
